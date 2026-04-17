@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fashion-Store MVP | ShopBuilder</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <style>
+        [x-cloak] { display: none !important; }
+        .gradient-bg { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-900" x-data="shopApp()">
+
+    <header class="bg-white border-b border-gray-100 sticky top-0 z-50 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 h-20 flex items-center justify-between">
+            <div class="flex items-center gap-8">
+                <div class="flex flex-col">
+                    <span class="text-2xl font-black tracking-tighter text-indigo-600 uppercase">UrbanStyle</span>
+                    <span class="text-[10px] font-bold text-gray-400 tracking-widest uppercase">E-Commerce MVP</span>
+                </div>
+                <nav class="hidden md:flex gap-6">
+                    <button @click="view = 'storefront'" :class="view === 'storefront' ? 'text-indigo-600 border-b-2 border-indigo-600' : 'text-gray-500'" class="pb-1 font-medium transition">Storefront</button>
+                    <button @click="view = 'admin'" :class="view === 'admin' ? 'text-indigo-600 border-b-2 border-indigo-600' : 'text-gray-500'" class="pb-1 font-medium transition">Händler-Backend</button>
+                </nav>
+            </div>
+            
+            <div class="flex items-center gap-6">
+                <template x-if="view === 'storefront'">
+                    <button @click="showCart = true" class="relative group p-2 bg-gray-100 rounded-full hover:bg-gray-200 transition">
+                        <span class="text-xl">🛒</span>
+                        <span class="absolute -top-1 -right-1 bg-indigo-600 text-white text-[10px] font-bold rounded-full w-5 h-5 flex items-center justify-center border-2 border-white" x-text="cart.length"></span>
+                    </button>
+                </template>
+                <div class="flex items-center gap-2">
+                    <div class="w-10 h-10 rounded-full gradient-bg flex items-center justify-center text-white font-bold">A</div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto p-6 md:p-12">
+
+        <template x-if="view === 'storefront'">
+            <div x-transition>
+                <div class="mb-12">
+                    <h1 class="text-5xl font-black text-gray-900 mb-4 tracking-tight">New Arrivals.</h1>
+                    <p class="text-lg text-gray-500 max-w-2xl">Entdecke die neuesten Trends in Sachen Streetwear. Hochwertige Stoffe, moderne Schnitte, fairer Preis.</p>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-10">
+                    <template x-for="(product, index) in products" :key="index">
+                        <div class="group">
+                            <div class="relative aspect-[3/4] overflow-hidden bg-gray-200 rounded-2xl mb-4">
+                                <img :src="product.image" class="w-full h-full object-cover group-hover:scale-105 transition duration-500" />
+                                <div class="absolute top-4 left-4 bg-white px-3 py-1 rounded-full text-xs font-bold shadow-sm" x-text="product.category"></div>
+                            </div>
+                            <h3 class="font-bold text-lg" x-text="product.name"></h3>
+                            <p class="text-gray-400 text-sm mb-3" x-text="product.description"></p>
+                            <div class="flex items-center justify-between">
+                                <span class="text-xl font-black text-gray-900" x-text="product.price.toFixed(2) + ' €'"></span>
+                                <button @click="addToCart(product)" class="bg-indigo-600 text-white px-5 py-2 rounded-xl text-sm font-bold hover:bg-indigo-700 transition">Add +</button>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+            </div>
+        </template>
+
+        <template x-if="view === 'admin'">
+            <div x-transition>
+                <div class="flex justify-between items-end mb-10">
+                    <div>
+                        <h2 class="text-3xl font-black italic uppercase">Store Manager</h2>
+                        <p class="text-gray-500">Verwalte dein Inventar und sieh deine Umsätze ein.</p>
+                    </div>
+                    <button @click="addProduct()" class="bg-black text-white px-6 py-3 rounded-xl font-bold hover:bg-gray-800 transition shadow-lg">Neues Produkt</button>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
+                    <div class="bg-white p-8 rounded-3xl border border-gray-100 shadow-sm">
+                        <span class="text-gray-400 font-bold uppercase text-xs tracking-widest">Gesamtumsatz</span>
+                        <p class="text-4xl font-black mt-2 text-indigo-600" x-text="totalSales.toFixed(2) + ' €'"></p>
+                    </div>
+                    <div class="bg-white p-8 rounded-3xl border border-gray-100 shadow-sm">
+                        <span class="text-gray-400 font-bold uppercase text-xs tracking-widest">Bestellungen</span>
+                        <p class="text-4xl font-black mt-2" x-text="orders.length"></p>
+                    </div>
+                    <div class="bg-white p-8 rounded-3xl border border-gray-100 shadow-sm">
+                        <span class="text-gray-400 font-bold uppercase text-xs tracking-widest">Lagerwert</span>
+                        <p class="text-4xl font-black mt-2 text-gray-400">14.200 €</p>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-3xl border border-gray-100 shadow-sm overflow-hidden">
+                    <table class="w-full text-left">
+                        <thead class="bg-gray-50 border-b border-gray-100">
+                            <tr>
+                                <th class="px-8 py-5 font-bold uppercase text-xs text-gray-400">Produkt</th>
+                                <th class="px-8 py-5 font-bold uppercase text-xs text-gray-400">Preis</th>
+                                <th class="px-8 py-5 font-bold uppercase text-xs text-gray-400">Bestand</th>
+                                <th class="px-8 py-5 font-bold uppercase text-xs text-gray-400 text-right">Aktion</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-50">
+                            <template x-for="(product, index) in products" :key="index">
+                                <tr class="hover:bg-gray-50 transition">
+                                    <td class="px-8 py-5 flex items-center gap-4">
+                                        <img :src="product.image" class="w-12 h-12 rounded-lg object-cover" />
+                                        <span class="font-bold" x-text="product.name"></span>
+                                    </td>
+                                    <td class="px-8 py-5 font-medium" x-text="product.price.toFixed(2) + ' €'"></td>
+                                    <td class="px-8 py-5">
+                                        <span class="px-3 py-1 bg-green-100 text-green-700 rounded-full text-xs font-bold" x-text="product.stock + ' Stk.'"></span>
+                                    </td>
+                                    <td class="px-8 py-5 text-right">
+                                        <button @click="deleteProduct(index)" class="text-red-400 hover:text-red-600 font-bold text-sm">Entfernen</button>
+                                    </td>
+                                </tr>
+                            </template>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </template>
+
+    </main>
+
+    <div x-show="showCart" x-transition:enter="transition ease-out duration-300" x-transition:enter-start="translate-x-full" x-transition:enter-end="translate-x-0" x-cloak class="fixed inset-0 z-[100] overflow-hidden">
+        <div class="absolute inset-0 bg-black bg-opacity-40 backdrop-blur-sm" @click="showCart = false"></div>
+        <div class="absolute inset-y-0 right-0 max-w-md w-full bg-white shadow-2xl p-8 flex flex-col">
+            <div class="flex justify-between items-center mb-10">
+                <h2 class="text-3xl font-black uppercase italic">Warenkorb</h2>
+                <button @click="showCart = false" class="p-2 hover:bg-gray-100 rounded-full transition text-2xl">&times;</button>
+            </div>
+
+            <div class="flex-1 overflow-y-auto space-y-6">
+                <template x-for="(item, index) in cart" :key="index">
+                    <div class="flex gap-4 border-b border-gray-100 pb-6">
+                        <img :src="item.image" class="w-20 h-24 rounded-xl object-cover" />
+                        <div class="flex-1">
+                            <p class="font-bold text-lg" x-text="item.name"></p>
+                            <p class="text-indigo-600 font-black" x-text="item.price.toFixed(2) + ' €'"></p>
+                            <button @click="cart.splice(index, 1)" class="text-xs text-red-400 mt-2 font-bold uppercase tracking-widest hover:text-red-600 transition">Entfernen</button>
+                        </div>
+                    </div>
+                </template>
+                <template x-if="cart.length === 0">
+                    <div class="text-center py-20">
+                        <span class="text-6xl block mb-4">👕</span>
+                        <p class="text-gray-400 font-medium">Dein Warenkorb ist noch leer.</p>
+                    </div>
+                </template>
+            </div>
+
+            <template x-if="cart.length > 0">
+                <div class="pt-8 border-t border-gray-100">
+                    <div class="flex justify-between text-2xl font-black mb-8 italic">
+                        <span>Total:</span>
+                        <span x-text="cartTotal.toFixed(2) + ' €'"></span>
+                    </div>
+                    <button @click="checkout()" class="w-full bg-indigo-600 text-white py-5 rounded-2xl font-black uppercase tracking-widest hover:bg-indigo-700 transition shadow-xl shadow-indigo-100">
+                        Kasse (Simulation)
+                    </button>
+                </div>
+            </template>
+        </div>
+    </div>
+
+    <script>
+        function shopApp() {
+            return {
+                view: 'storefront',
+                showCart: false,
+                totalSales: 840.50,
+                // Vorbefüllte Klamotten-Daten
+                products: [
+                    { 
+                        name: 'Oversized Hoodie "Nacht"', 
+                        price: 59.99, 
+                        stock: 24, 
+                        category: 'Hoodies',
+                        description: 'Schwerer Baumwoll-Mix, ideal für den Layering-Look.',
+                        image: 'https://images.unsplash.com/photo-1556821840-3a63f95609a7?auto=format&fit=crop&q=80&w=400' 
+                    },
+                    { 
+                        name: 'Classic White Tee', 
+                        price: 24.99, 
+                        stock: 150, 
+                        category: 'Essentials',
+                        description: '100% Bio-Baumwolle, vorgewaschen für perfekten Sitz.',
+                        image: 'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?auto=format&fit=crop&q=80&w=400' 
+                    },
+                    { 
+                        name: 'Cargo Pants "Ghost"', 
+                        price: 89.00, 
+                        stock: 12, 
+                        category: 'Hosen',
+                        description: 'Robuster Stoff mit verstellbaren Bündchen.',
+                        image: 'https://images.unsplash.com/photo-1519340333755-5072134d2371?auto=format&fit=crop&q=80&w=400' 
+                    },
+                    { 
+                        name: 'Beanie Retro-Orange', 
+                        price: 19.50, 
+                        stock: 45, 
+                        category: 'Accessoires',
+                        description: 'One Size, hält warm und sieht gut aus.',
+                        image: 'https://images.unsplash.com/photo-1576871337632-b9aef4c17ab9?auto=format&fit=crop&q=80&w=400' 
+                    }
+                ],
+                cart: [],
+                orders: [
+                    { id: 1, total: 120.00 },
+                    { id: 2, total: 59.99 }
+                ],
+                get cartTotal() {
+                    return this.cart.reduce((sum, item) => sum + item.price, 0);
+                },
+                addToCart(product) {
+                    this.cart.push({...product});
+                },
+                addProduct() {
+                    const name = prompt("Produktname:");
+                    const price = parseFloat(prompt("Preis (z.B. 29.99):"));
+                    if(name && !isNaN(price)) {
+                        this.products.push({
+                            name,
+                            price,
+                            stock: 10,
+                            category: 'Neu',
+                            description: 'Frisch im Sortiment.',
+                            image: 'https://images.unsplash.com/photo-1523381210434-271e8be1f52b?auto=format&fit=crop&q=80&w=400'
+                        });
+                    }
+                },
+                deleteProduct(index) {
+                    if(confirm("Produkt wirklich löschen?")) this.products.splice(index, 1);
+                },
+                checkout() {
+                    const total = this.cartTotal;
+                    this.totalSales += total;
+                    this.orders.push({ id: Date.now(), total });
+                    alert(`Vielen Dank! Bestellung über ${total.toFixed(2)}€ wurde simuliert.`);
+                    this.cart = [];
+                    this.showCart = false;
+                    this.view = 'admin';
+                }
+            }
+        }
+    </script>
+</body>
+</html>
